@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+/* ---------- CampusBloom theme ---------- */
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-script: "Dancing Script", "Brush Script MT", cursive;
+
+  --color-blush: #fff7fb;
+  --color-plum-50: #fbf3f8;
+  --color-plum-100: #f5e3ee;
+  --color-plum-300: #d9a3c4;
+  --color-plum-500: #a8508a;
+  --color-plum-700: #7d2e63;
+  --color-plum-900: #561d45;
+  --color-plum-950: #3a0f2e;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-twinkle: twinkle 2.6s ease-in-out infinite;
+  --animate-spin-slow: spin 18s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.35; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-blush font-sans text-plum-900 antialiased;
+  }
+
+  ::selection {
+    @apply bg-pink-200 text-plum-950;
+  }
+
+  input, textarea, select, button {
+    font: inherit;
+  }
+}
+
+/* ---------- reusable pieces ---------- */
+@layer components {
+  .btn-bloom {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-pink-300/50 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-pink-300/60 disabled:pointer-events-none disabled:opacity-60;
+  }
+
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-pink-200 bg-white px-6 py-3 text-sm font-semibold text-pink-700 transition duration-200 hover:border-pink-300 hover:bg-pink-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-pink-50 px-4 py-2 text-sm font-semibold text-plum-700 transition hover:bg-pink-100;
+  }
+
+  .input-bloom {
+    @apply mt-2 w-full rounded-2xl border border-pink-200 bg-pink-50/40 px-4 py-3 text-plum-950 outline-none transition placeholder:text-plum-300 focus:border-pink-400 focus:bg-white focus:ring-4 focus:ring-pink-100;
+  }
+
+  .card-bloom {
+    @apply rounded-[28px] border border-pink-100 bg-white shadow-lg shadow-pink-100/60;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-pink-500;
+  }
+
+  .chip {
+    @apply rounded-full bg-pink-50 px-3 py-1 text-xs font-semibold text-plum-700;
+  }
+
+  .script-accent {
+    @apply font-script font-bold text-pink-500;
+  }
+}
+
+/* soft pink scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #fff1f7; }
+::-webkit-scrollbar-thumb { background: #f9a8d4; border-radius: 999px; border: 2px solid #fff1f7; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
