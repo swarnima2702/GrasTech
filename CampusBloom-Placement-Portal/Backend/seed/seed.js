@@ -8,6 +8,7 @@ import CompanyAccount from "../models/companyAccount.js";
 import Company from "../models/company.js";
 
 const DEMO_PASSWORD = "Bloom@123";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "swarnimajais2719@gmail.com";
 
 const drives = [
   { companyName: "Google", role: "Software Engineer", salaryPackage: "25 LPA", location: "Bengaluru", about: "Work on products used by billions with a team that loves clean code and kind reviews.", perks: ["Mentorship", "Hybrid", "Wellness budget"] },
@@ -18,14 +19,20 @@ const drives = [
 ];
 
 const run = async () => {
+  if (!process.env.ADMIN_PASSWORD) {
+    throw new Error("ADMIN_PASSWORD is missing in .env");
+  }
   if (!process.env.MONGO_URI) throw new Error("MONGO_URI is missing in .env");
   await mongoose.connect(process.env.MONGO_URI);
 
-  const password = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const [password, adminPassword] = await Promise.all([
+    bcrypt.hash(DEMO_PASSWORD, 10),
+    bcrypt.hash(process.env.ADMIN_PASSWORD, 10),
+  ]);
 
   await Student.findOneAndUpdate(
-    { email: "admin@campusbloom.in" },
-    { name: "Placement Admin", email: "admin@campusbloom.in", password, course: "Training & Placement Cell", skills: "Coordination", role: "admin", authProvider: "local" },
+    { email: ADMIN_EMAIL },
+    { name: "Placement Admin", email: ADMIN_EMAIL, password: adminPassword, course: "Training & Placement Cell", skills: "Coordination", role: "admin", authProvider: "local" },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 
@@ -63,10 +70,10 @@ const run = async () => {
     { upsert: true }
   );
 
-  console.log("🌸 Seed complete! Demo logins (password for all: " + DEMO_PASSWORD + ")");
+  console.log("🌸 Seed complete! Demo logins (student/recruiter password: " + DEMO_PASSWORD + ")");
   console.log("   Student : ananya@campusbloom.in");
   console.log("   Company : hr@pinkpixel.in");
-  console.log("   Admin   : admin@campusbloom.in  (log in on the Student tab)");
+  console.log("   Admin   : " + ADMIN_EMAIL + "  (log in on the Student tab)");
 
   await mongoose.disconnect();
 };

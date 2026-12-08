@@ -88,7 +88,7 @@ cd Backend
 npm install
 cp .env.example .env        # on Windows: copy .env.example .env
 ```
-Open `.env` and set at least `MONGO_URI` and `JWT_SECRET`. Then:
+Open `.env` and set at least `MONGO_URI`, `JWT_SECRET`, and `ADMIN_PASSWORD`. The seed script creates the admin account using `ADMIN_EMAIL` (default: `swarnimajais2719@gmail.com`) and the password you set in `ADMIN_PASSWORD`. Then:
 ```bash
 npm run seed    # optional: adds demo accounts + sample drives
 npm run dev     # starts the API on http://localhost:5000
@@ -106,13 +106,13 @@ npm run dev     # opens on http://localhost:5173
 
 ## 🔑 Demo Accounts (after `npm run seed`)
 
-Password for all: **`Bloom@123`**
+Password for student and recruiter demo accounts: **`Bloom@123`**
 
 | Role | Email | Login tab |
 |------|-------|-----------|
 | Student | ananya@campusbloom.in | Student |
 | Recruiter | hr@pinkpixel.in | Recruiter |
-| Admin | admin@campusbloom.in | Student |
+| Admin | swarnimajais2719@gmail.com | Student (password from `Backend/.env`) |
 
 ---
 
