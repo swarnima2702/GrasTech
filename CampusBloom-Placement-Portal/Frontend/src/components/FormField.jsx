@@ -36,7 +36,7 @@ export default function FormField({
           <button
             type='button'
             onClick={() => setShowPassword((current) => !current)}
-            className='absolute right-3 top-1/2 mt-1 -translate-y-1/2 rounded-full p-1.5 text-pink-400 transition hover:bg-pink-50 hover:text-pink-600'
+            className='absolute right-3 top-1/2 mt-1 -translate-y-1/2 rounded-full p-1.5 text-violet-400 transition hover:bg-violet-50 hover:text-violet-600'
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

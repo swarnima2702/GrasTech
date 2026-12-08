@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { GraduationCap, MapPin, Search, Sparkles } from 'lucide-react'
+import { Award, GraduationCap, MapPin, Search } from 'lucide-react'
 import StudentCard from '../components/StudentCard'
 import Modal from '../components/Modal'
 import Avatar from '../components/Avatar'
-import { featuredStudents } from '../data/showcase'
 import { apiRequest } from '../services/api'
 import { splitSkills } from '../utils/format'
 
-function normalizeStudent(student, index) {
+function normalizeStudent(student) {
   return {
-    id: student._id || student.id || `student-${index}`,
+    id: student._id,
     name: student.name || 'Student',
     course: student.course || 'Course not added',
     skills: student.skills || '',
@@ -18,24 +17,15 @@ function normalizeStudent(student, index) {
     image: student.profilePicture || student.image || '',
     headline: student.headline || '',
     summary: student.summary || '',
+    graduationYear: student.graduationYear || '',
+    certifications: student.certifications || '',
   }
 }
 
-// real registered students first, then the sample success stories
-function mergeStudents(remoteStudents) {
-  const combined = [...remoteStudents.map(normalizeStudent), ...featuredStudents]
-  const seen = new Set()
-
-  return combined.filter((student) => {
-    if (seen.has(student.id)) return false
-    seen.add(student.id)
-    return true
-  })
-}
-
 export default function Students() {
-  const [students, setStudents] = useState(featuredStudents)
+  const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [query, setQuery] = useState('')
   const [selectedStudent, setSelectedStudent] = useState(null)
 
@@ -43,9 +33,9 @@ export default function Students() {
     const loadStudents = async () => {
       try {
         const data = await apiRequest('/student')
-        setStudents(mergeStudents(Array.isArray(data.student) ? data.student : []))
-      } catch {
-        setStudents(featuredStudents)
+        setStudents((Array.isArray(data.student) ? data.student : []).map(normalizeStudent))
+      } catch (error) {
+        setLoadError(error.message)
       } finally {
         setLoading(false)
       }
@@ -64,12 +54,12 @@ export default function Students() {
   }, [students, query])
 
   const uniqueSkills = new Set(filteredStudents.flatMap((student) => splitSkills(student.skills).map((s) => s.toLowerCase()))).size
-  const placedCount = filteredStudents.filter((student) => student.placedAt).length
+  const collegeCount = new Set(filteredStudents.map((student) => student.college.toLowerCase()).filter((college) => college !== 'college not added')).size
 
   return (
     <div className='py-14 sm:py-20'>
       <div className='mx-auto max-w-7xl px-4 sm:px-6'>
-        <div className='rounded-[32px] bg-gradient-to-r from-pink-100 via-rose-50 to-violet-100 p-6 shadow-xl shadow-pink-100/60 sm:p-10'>
+        <div className='rounded-[32px] bg-gradient-to-r from-violet-100 via-indigo-50 to-indigo-100 p-6 shadow-xl shadow-violet-100/60 sm:p-10'>
           <div className='flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between'>
             <div className='max-w-2xl'>
               <p className='eyebrow'>Student Directory</p>
@@ -83,22 +73,22 @@ export default function Students() {
 
             <div className='grid grid-cols-3 gap-3 lg:min-w-[420px]'>
               <div className='rounded-3xl bg-white/80 p-4'>
-                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-pink-500'>Profiles</p>
+                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-violet-600'>Profiles</p>
                 <p className='mt-2 text-2xl font-bold text-plum-950'>{filteredStudents.length}</p>
               </div>
               <div className='rounded-3xl bg-white/80 p-4'>
-                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-violet-500'>Skills</p>
+                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-indigo-500'>Skills</p>
                 <p className='mt-2 text-2xl font-bold text-plum-950'>{uniqueSkills}</p>
               </div>
               <div className='rounded-3xl bg-white/80 p-4'>
-                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-orange-500'>Placed</p>
-                <p className='mt-2 text-2xl font-bold text-plum-950'>{placedCount}</p>
+                <p className='text-[11px] font-semibold uppercase tracking-[0.15em] text-orange-500'>Colleges</p>
+                <p className='mt-2 text-2xl font-bold text-plum-950'>{collegeCount}</p>
               </div>
             </div>
           </div>
 
           <label className='relative mt-8 block max-w-2xl'>
-            <Search size={18} className='absolute left-5 top-1/2 -translate-y-1/2 text-pink-400' />
+            <Search size={18} className='absolute left-5 top-1/2 -translate-y-1/2 text-violet-400' />
             <input
               type='text'
               value={query}
@@ -111,8 +101,16 @@ export default function Students() {
 
         {loading && <p className='mt-8 text-plum-700'>Loading students… 🌸</p>}
 
-        {!loading && filteredStudents.length === 0 && (
-          <p className='mt-8 rounded-3xl bg-white p-6 text-center text-plum-700 ring-1 ring-pink-100'>No student profiles match your search. Try another keyword ♡</p>
+        {!loading && loadError && (
+          <p className='mt-8 rounded-3xl bg-white p-6 text-center text-plum-700 ring-1 ring-violet-100'>Couldn't load students: {loadError}</p>
+        )}
+
+        {!loading && !loadError && students.length === 0 && (
+          <p className='mt-8 rounded-3xl bg-white p-6 text-center text-plum-700 ring-1 ring-violet-100'>No students have registered yet. Be the first ♡</p>
+        )}
+
+        {!loading && students.length > 0 && filteredStudents.length === 0 && (
+          <p className='mt-8 rounded-3xl bg-white p-6 text-center text-plum-700 ring-1 ring-violet-100'>No student profiles match your search. Try another keyword ♡</p>
         )}
 
         <div className='mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3'>
@@ -124,10 +122,10 @@ export default function Students() {
 
       {selectedStudent && (
         <Modal eyebrow='Student Profile' title={selectedStudent.name} onClose={() => setSelectedStudent(null)}>
-          <div className='mt-6 flex flex-col gap-5 rounded-3xl bg-gradient-to-r from-pink-50 to-violet-50 p-5 sm:flex-row sm:items-center'>
+          <div className='mt-6 flex flex-col gap-5 rounded-3xl bg-gradient-to-r from-violet-50 to-indigo-50 p-5 sm:flex-row sm:items-center'>
             <Avatar name={selectedStudent.name} src={selectedStudent.image} className='h-20 w-20 text-2xl' rounded='rounded-2xl' />
             <div>
-              <p className='font-semibold text-pink-600'>{selectedStudent.headline || selectedStudent.course}</p>
+              <p className='font-semibold text-violet-600'>{selectedStudent.headline || selectedStudent.course}</p>
               <p className='mt-1 leading-7 text-plum-700'>
                 {selectedStudent.summary || 'A placement-ready student with curated skills and project experience.'}
               </p>
@@ -135,18 +133,19 @@ export default function Students() {
           </div>
 
           <div className='mt-5 grid gap-4 sm:grid-cols-2'>
-            <div className='rounded-3xl bg-pink-50 p-5'>
-              <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-pink-500'><GraduationCap size={14} /> College</p>
+            <div className='rounded-3xl bg-violet-50 p-5'>
+              <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-600'><GraduationCap size={14} /> College</p>
               <p className='mt-2 text-lg font-semibold text-plum-950'>{selectedStudent.college}</p>
             </div>
-            <div className='rounded-3xl bg-violet-50 p-5'>
-              <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500'><MapPin size={14} /> Location</p>
+            <div className='rounded-3xl bg-indigo-50 p-5'>
+              <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-500'><MapPin size={14} /> Location</p>
               <p className='mt-2 text-lg font-semibold text-plum-950'>{selectedStudent.location || 'Campus'}</p>
             </div>
-            {selectedStudent.placedAt && (
+            {(selectedStudent.graduationYear || selectedStudent.certifications) && (
               <div className='rounded-3xl bg-orange-50 p-5 sm:col-span-2'>
-                <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-orange-500'><Sparkles size={14} /> Placed at</p>
-                <p className='mt-2 text-lg font-semibold text-plum-950'>{selectedStudent.placedAt} 🎉</p>
+                <p className='flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-orange-500'><Award size={14} /> Education</p>
+                {selectedStudent.graduationYear && <p className='mt-2 font-semibold text-plum-950'>Graduating in {selectedStudent.graduationYear}</p>}
+                {selectedStudent.certifications && <p className='mt-1 text-sm text-plum-700'>Certifications: {selectedStudent.certifications}</p>}
               </div>
             )}
           </div>

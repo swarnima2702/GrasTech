@@ -101,9 +101,9 @@ export default function StudentRegistration() {
   const step = otpSent ? 2 : 1
 
   return (
-    <div className='relative overflow-hidden bg-gradient-to-br from-pink-50 via-blush to-violet-50 py-12 sm:py-20'>
+    <div className='relative overflow-hidden bg-gradient-to-br from-violet-50 via-blush to-indigo-50 py-12 sm:py-20'>
       <Flower className='absolute -left-10 top-24 hidden h-32 w-32 animate-float-slow opacity-40 md:block' />
-      <Flower className='absolute -right-8 bottom-20 hidden h-24 w-24 animate-float opacity-40 md:block' petal='#c4b5fd' />
+      <Flower className='absolute -right-8 bottom-20 hidden h-24 w-24 animate-float opacity-40 md:block' petal='#a5b4fc' />
 
       <div className='relative mx-auto max-w-3xl px-4 sm:px-6'>
         <div className='card-bloom p-6 sm:p-10'>
@@ -120,11 +120,11 @@ export default function StudentRegistration() {
               const active = step === number
               return (
                 <div key={label} className='flex flex-1 items-center gap-3'>
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${done || active ? 'bg-gradient-to-br from-pink-500 to-rose-400 text-white' : 'bg-pink-50 text-plum-300'}`}>
+                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${done || active ? 'bg-gradient-to-br from-violet-600 to-indigo-500 text-white' : 'bg-violet-50 text-plum-300'}`}>
                     {done ? <Check size={16} /> : number}
                   </span>
                   <span className={active || done ? 'text-plum-900' : 'text-plum-300'}>{label}</span>
-                  {index === 0 && <span className={`h-0.5 flex-1 rounded-full ${done ? 'bg-pink-400' : 'bg-pink-100'}`} />}
+                  {index === 0 && <span className={`h-0.5 flex-1 rounded-full ${done ? 'bg-violet-400' : 'bg-violet-100'}`} />}
                 </div>
               )
             })}
@@ -142,13 +142,13 @@ export default function StudentRegistration() {
               </>
             ) : (
               <div className='sm:col-span-2'>
-                <p className='rounded-2xl bg-pink-50 px-5 py-4 text-sm text-plum-700'>
-                  We sent a 6-digit code to <span className='font-semibold text-pink-600'>{form.email}</span>. It expires in 5 minutes.
+                <p className='rounded-2xl bg-violet-50 px-5 py-4 text-sm text-plum-700'>
+                  We sent a 6-digit code to <span className='font-semibold text-violet-600'>{form.email}</span>. It expires in 5 minutes.
                 </p>
                 <FormField label='Email OTP' value={form.otp} onChange={(value) => set('otp')(value.replace(/\D/g, ''))} inputMode='numeric' maxLength={6} placeholder='● ● ● ● ● ●' autoComplete='one-time-code' className='mt-5' />
                 <div className='mt-4 flex flex-wrap items-center justify-between gap-3 text-sm'>
                   <button type='button' onClick={() => { setOtpSent(false); setStatus(null) }} className='font-semibold text-plum-500 hover:underline'>← Edit details</button>
-                  <button type='button' disabled={cooldown > 0 || loading} onClick={handleResend} className='font-semibold text-pink-600 hover:underline disabled:text-plum-300 disabled:no-underline'>
+                  <button type='button' disabled={cooldown > 0 || loading} onClick={handleResend} className='font-semibold text-violet-600 hover:underline disabled:text-plum-300 disabled:no-underline'>
                     {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
                   </button>
                 </div>
@@ -163,9 +163,9 @@ export default function StudentRegistration() {
           <Alert status={status} className='mt-6' />
 
           <p className='mt-7 text-center text-sm text-plum-700'>
-            Already have an account? <Link to='/login' className='font-semibold text-pink-600 hover:underline'>Log in</Link>
-            <span className='mx-2 text-pink-200'>|</span>
-            Hiring? <Link to='/login?role=company&mode=register' className='font-semibold text-pink-600 hover:underline'>Register as recruiter</Link>
+            Already have an account? <Link to='/login' className='font-semibold text-violet-600 hover:underline'>Log in</Link>
+            <span className='mx-2 text-violet-200'>|</span>
+            Hiring? <Link to='/login?role=company&mode=register' className='font-semibold text-violet-600 hover:underline'>Register as recruiter</Link>
           </p>
         </div>
       </div>

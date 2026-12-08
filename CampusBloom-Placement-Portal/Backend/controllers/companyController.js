@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Company from "../models/company.js";
 import CompanyAccount from "../models/companyAccount.js";
+import Application from "../models/application.js";
 import { sanitizeUser } from "../services/authService.js";
 import { isDatabaseReady, fallbackCompanyStore } from "../utils/fallbackStore.js";
 
@@ -142,6 +143,7 @@ export const deleteCompany = async (req, res) => {
     }
 
     await drive.deleteOne();
+    await Application.deleteMany({ drive: drive._id });
     res.status(200).json({ success: true, message: "Drive deleted successfully" });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -173,7 +175,7 @@ export const updateCompanyProfile = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Company profile updated successfully 💖",
+      message: "Company profile updated successfully 💜",
       user: sanitizeUser(account),
     });
   } catch (error) {

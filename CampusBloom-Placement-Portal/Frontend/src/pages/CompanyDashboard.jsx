@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BarChart3, Briefcase, Clock3, Eye, MapPin, PencilLine, Plus, Star, Trash2, UserCheck, Users } from 'lucide-react'
+import { BarChart3, Briefcase, CalendarClock, Eye, Mail, MapPin, PencilLine, Plus, Trash2, UserCheck, Users } from 'lucide-react'
 import Avatar from '../components/Avatar'
 import Modal from '../components/Modal'
 import Alert from '../components/Alert'
 import { Panel, ProgressBar, StatCard, StatusBadge, Tabs } from '../components/DashboardBits'
-import { featuredStudents } from '../data/showcase'
 import { apiRequest } from '../services/api'
 import { getStoredAuth, updateStoredUser } from '../utils/auth'
-import { splitSkills, timeAgo } from '../utils/format'
+import { formatDateTime, splitSkills, timeAgo, toLocalInputValue } from '../utils/format'
+import { APPLICATION_STATUSES, driveIdOf } from '../utils/applications'
 
-const TABS = ['overview', 'drives', 'candidates', 'analytics']
-const PIPELINE = ['Reviewing', 'Interview', 'Offered']
+const TABS = ['overview', 'drives', 'applicants', 'analytics']
 const emptyDrive = { role: '', salaryPackage: '', location: '', perks: '', status: 'Open', about: '' }
 
 function buildProfile(user = {}) {
@@ -23,20 +22,12 @@ function buildProfile(user = {}) {
   }
 }
 
-// registered students become the candidate pool (with a demo hiring stage)
-function toCandidates(students) {
-  return students.slice(0, 8).map((student, index) => ({
-    id: student._id || student.id,
-    name: student.name,
-    course: student.course,
-    college: student.college || 'College not added',
-    skills: student.skills,
-    summary: student.summary,
-    image: student.profilePicture || student.image || '',
-    status: PIPELINE[index % PIPELINE.length],
-    rating: (4.2 + ((index * 3) % 8) / 10).toFixed(1),
-  }))
-}
+// what the recruiter can edit for one applicant
+const reviewDraftOf = (application) => ({
+  status: application.status,
+  interviewAt: toLocalInputValue(application.interviewAt),
+  note: application.note || '',
+})
 
 export default function CompanyDashboard() {
   const [profile, setProfile] = useState(() => buildProfile(getStoredAuth()?.user))
@@ -44,12 +35,15 @@ export default function CompanyDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
   const [drives, setDrives] = useState([])
   const [loadingDrives, setLoadingDrives] = useState(true)
-  const [candidates, setCandidates] = useState(() => toCandidates(featuredStudents))
+  const [applications, setApplications] = useState([])
+  const [loadingApplications, setLoadingApplications] = useState(true)
+  const [driveFilter, setDriveFilter] = useState('all')
   const [isEditing, setIsEditing] = useState(false)
   const [isPosting, setIsPosting] = useState(false)
   const [driveForm, setDriveForm] = useState(emptyDrive)
   const [selectedDrive, setSelectedDrive] = useState(null)
-  const [selectedCandidate, setSelectedCandidate] = useState(null)
+  const [selectedApplication, setSelectedApplication] = useState(null)
+  const [reviewDraft, setReviewDraft] = useState(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
 
@@ -66,17 +60,29 @@ export default function CompanyDashboard() {
       .catch((error) => setMessage({ type: 'error', text: error.message }))
       .finally(() => setLoadingDrives(false))
 
-    apiRequest('/student')
-      .then((data) => {
-        const real = Array.isArray(data.student) ? data.student : []
-        setCandidates(toCandidates([...real, ...featuredStudents]))
-      })
-      .catch(() => {})
+    apiRequest('/company/applications')
+      .then((data) => setApplications(data.applications || []))
+      .catch((error) => setMessage({ type: 'error', text: `Couldn't load applicants: ${error.message}` }))
+      .finally(() => setLoadingApplications(false))
   }, [])
 
   const openDrives = useMemo(() => drives.filter((drive) => drive.status !== 'Closed'), [drives])
-  const offered = candidates.filter((candidate) => candidate.status === 'Offered').length
   const openShare = drives.length ? Math.round((openDrives.length / drives.length) * 100) : 0
+  const countByStatus = (status) => applications.filter((application) => application.status === status).length
+  const offered = countByStatus('Selected')
+  const interviewing = countByStatus('Interview')
+  const selectionRate = applications.length ? Math.round((offered / applications.length) * 100) : 0
+
+  const applicantsPerDrive = useMemo(() => {
+    const counts = {}
+    for (const application of applications) {
+      const id = driveIdOf(application)
+      counts[id] = (counts[id] || 0) + 1
+    }
+    return counts
+  }, [applications])
+
+  const visibleApplications = driveFilter === 'all' ? applications : applications.filter((application) => driveIdOf(application) === driveFilter)
 
   // ---------- profile ----------
   const openProfileEditor = () => {
@@ -148,6 +154,7 @@ export default function CompanyDashboard() {
     try {
       await apiRequest(`/company/${drive._id}`, { method: 'DELETE' })
       setDrives((current) => current.filter((item) => item._id !== drive._id))
+      setApplications((current) => current.filter((application) => driveIdOf(application) !== drive._id))
       setSelectedDrive(null)
       setMessage({ type: 'success', text: 'Drive deleted.' })
     } catch (error) {
@@ -155,8 +162,35 @@ export default function CompanyDashboard() {
     }
   }
 
+  // ---------- applicants ----------
+  const openApplication = (application) => {
+    setSelectedApplication(application)
+    setReviewDraft(reviewDraftOf(application))
+  }
+
+  const handleReviewSave = async () => {
+    setBusy(true)
+    try {
+      const data = await apiRequest(`/company/applications/${selectedApplication._id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          status: reviewDraft.status,
+          interviewAt: reviewDraft.interviewAt ? new Date(reviewDraft.interviewAt).toISOString() : null,
+          note: reviewDraft.note,
+        }),
+      })
+      setApplications((current) => current.map((item) => (item._id === data.application._id ? data.application : item)))
+      setMessage({ type: 'success', text: `${data.application.student.name} is now "${data.application.status}".` })
+      setSelectedApplication(null)
+    } catch (error) {
+      setMessage({ type: 'error', text: error.message })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const renderDriveRow = (drive) => (
-    <div key={drive._id} className='flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-pink-100 transition hover:shadow-md hover:shadow-pink-100 sm:flex-row sm:items-center sm:justify-between'>
+    <div key={drive._id} className='flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-violet-100 transition hover:shadow-md hover:shadow-violet-100 sm:flex-row sm:items-center sm:justify-between'>
       <div>
         <div className='flex flex-wrap items-center gap-3'>
           <h3 className='text-lg font-semibold text-plum-950'>{drive.role}</h3>
@@ -166,6 +200,7 @@ export default function CompanyDashboard() {
           <span>{drive.salaryPackage}</span>
           <span className='inline-flex items-center gap-1'><MapPin size={13} /> {drive.location}</span>
           <span className='text-plum-500'>Posted {timeAgo(drive.createdAt)}</span>
+          <span className='inline-flex items-center gap-1 font-medium text-indigo-600'><Users size={13} /> {applicantsPerDrive[drive._id] || 0} {applicantsPerDrive[drive._id] === 1 ? 'applicant' : 'applicants'}</span>
         </p>
       </div>
       <div className='flex flex-wrap gap-2'>
@@ -176,32 +211,35 @@ export default function CompanyDashboard() {
     </div>
   )
 
-  const renderCandidateRow = (candidate) => (
-    <div key={candidate.id} className='flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-pink-100 sm:flex-row sm:items-center sm:justify-between'>
+  const renderApplicantRow = (application) => (
+    <div key={application._id} className='flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-violet-100 sm:flex-row sm:items-center sm:justify-between'>
       <div className='flex items-center gap-4'>
-        <Avatar name={candidate.name} src={candidate.image} className='h-12 w-12 text-lg' />
+        <Avatar name={application.student.name} src={application.student.profilePicture} className='h-12 w-12 text-lg' />
         <div>
-          <h3 className='font-semibold text-plum-950'>{candidate.name}</h3>
-          <p className='text-sm text-plum-700'>{candidate.course} · {candidate.college}</p>
+          <h3 className='font-semibold text-plum-950'>{application.student.name}</h3>
+          <p className='text-sm text-plum-700'>{application.drive.role} · applied {timeAgo(application.createdAt)}</p>
         </div>
       </div>
       <div className='flex items-center gap-3'>
-        <span className='inline-flex items-center gap-1 text-sm font-semibold text-plum-700'><Star size={14} className='fill-amber-300 text-amber-400' /> {candidate.rating}</span>
-        <StatusBadge status={candidate.status} />
-        <button type='button' onClick={() => setSelectedCandidate(candidate)} className='btn-ghost'>View</button>
+        <StatusBadge status={application.status} />
+        <button type='button' onClick={() => openApplication(application)} className='btn-ghost'>Review</button>
       </div>
     </div>
   )
 
+  const applicantsEmptyState = !loadingApplications && applications.length === 0 && (
+    <p className='text-plum-500'>No applications yet. Students can apply from the Companies page once your drive is open.</p>
+  )
+
   return (
-    <div className='bg-gradient-to-b from-violet-50 via-pink-50 to-blush py-8 sm:py-12'>
+    <div className='bg-gradient-to-b from-indigo-50 via-violet-50 to-blush py-8 sm:py-12'>
       <div className='mx-auto max-w-7xl px-4 sm:px-6'>
         {/* header */}
         <div className='card-bloom relative overflow-hidden p-6 sm:p-8 lg:p-10'>
-          <div className='absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-violet-200 via-pink-100 to-rose-200 sm:h-28' />
+          <div className='absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-indigo-200 via-violet-100 to-indigo-200 sm:h-28' />
           <div className='relative flex flex-col gap-6 pt-8 lg:flex-row lg:items-end lg:justify-between'>
             <div className='flex flex-col gap-5 sm:flex-row sm:items-end'>
-              <div className='w-fit rounded-[28px] bg-white p-1.5 shadow-lg shadow-violet-200'>
+              <div className='w-fit rounded-[28px] bg-white p-1.5 shadow-lg shadow-indigo-200'>
                 <Avatar name={profile.companyName} className='h-24 w-24 text-3xl' rounded='rounded-3xl' />
               </div>
               <div>
@@ -229,9 +267,9 @@ export default function CompanyDashboard() {
           <>
             <div className='mt-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4'>
               <StatCard label='Active Drives' value={openDrives.length} icon={Briefcase} tone='pink' />
-              <StatCard label='Candidates' value={candidates.length} icon={Users} tone='violet' />
+              <StatCard label='Applicants' value={applications.length} icon={Users} tone='violet' />
+              <StatCard label='In Interview' value={interviewing} icon={CalendarClock} tone='peach' />
               <StatCard label='Offers Made' value={offered} icon={UserCheck} tone='mint' />
-              <StatCard label='Avg. Time to Hire' value='16 days' icon={Clock3} tone='peach' />
             </div>
 
             <Panel>
@@ -242,7 +280,7 @@ export default function CompanyDashboard() {
               <div className='mt-5 space-y-3'>
                 {loadingDrives && <p className='text-plum-500'>Loading your drives…</p>}
                 {!loadingDrives && openDrives.length === 0 && (
-                  <div className='rounded-3xl border-2 border-dashed border-pink-200 p-8 text-center'>
+                  <div className='rounded-3xl border-2 border-dashed border-violet-200 p-8 text-center'>
                     <p className='font-semibold text-plum-900'>No open drives yet 🌱</p>
                     <p className='mt-1 text-sm text-plum-500'>Post your first campus drive - it shows up on the Companies page instantly.</p>
                     <button type='button' onClick={() => setIsPosting(true)} className='btn-bloom mt-5'><Plus size={16} /> Post a drive</button>
@@ -254,11 +292,13 @@ export default function CompanyDashboard() {
 
             <Panel>
               <div className='flex items-center justify-between gap-4'>
-                <h2 className='text-xl font-bold text-plum-950'>Recent Candidates</h2>
-                <button type='button' onClick={() => setActiveTab('candidates')} className='text-sm font-semibold text-pink-600 hover:underline'>See all</button>
+                <h2 className='text-xl font-bold text-plum-950'>Recent Applicants</h2>
+                <button type='button' onClick={() => setActiveTab('applicants')} className='text-sm font-semibold text-violet-600 hover:underline'>See all</button>
               </div>
               <div className='mt-5 space-y-3'>
-                {candidates.slice(0, 4).map(renderCandidateRow)}
+                {loadingApplications && <p className='text-plum-500'>Loading applicants…</p>}
+                {applicantsEmptyState}
+                {applications.slice(0, 4).map(renderApplicantRow)}
               </div>
             </Panel>
           </>
@@ -277,25 +317,37 @@ export default function CompanyDashboard() {
           </Panel>
         )}
 
-        {activeTab === 'candidates' && (
+        {activeTab === 'applicants' && (
           <Panel>
-            <h2 className='text-xl font-bold text-plum-950'>Candidate Pool</h2>
-            <p className='mt-1 text-sm text-plum-500'>Students registered on CampusBloom. Hiring stages shown here are demo values.</p>
-            <div className='mt-6 grid gap-5 md:grid-cols-2'>
-              {candidates.map((candidate) => (
-                <div key={candidate.id} className='rounded-3xl bg-gradient-to-br from-pink-50 to-violet-50 p-6 ring-1 ring-pink-100'>
+            <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+              <div>
+                <h2 className='text-xl font-bold text-plum-950'>Applicants ({visibleApplications.length})</h2>
+                <p className='mt-1 text-sm text-plum-500'>Students who applied to your drives. Open one to change their stage or schedule an interview.</p>
+              </div>
+              <select value={driveFilter} onChange={(event) => setDriveFilter(event.target.value)} className='input-bloom mt-0 sm:w-64' aria-label='Filter by drive'>
+                <option value='all'>All drives</option>
+                {drives.map((drive) => <option key={drive._id} value={drive._id}>{drive.role}</option>)}
+              </select>
+            </div>
+            <div className='mt-6'>{applicantsEmptyState}</div>
+            <div className='mt-2 grid gap-5 md:grid-cols-2'>
+              {visibleApplications.map((application) => (
+                <div key={application._id} className='rounded-3xl bg-gradient-to-br from-violet-50 to-indigo-50 p-6 ring-1 ring-violet-100'>
                   <div className='flex items-center gap-4'>
-                    <Avatar name={candidate.name} src={candidate.image} className='h-14 w-14 text-xl' rounded='rounded-2xl' />
+                    <Avatar name={application.student.name} src={application.student.profilePicture} className='h-14 w-14 text-xl' rounded='rounded-2xl' />
                     <div className='min-w-0'>
-                      <h3 className='truncate font-semibold text-plum-950'>{candidate.name}</h3>
-                      <p className='truncate text-sm text-plum-700'>{candidate.course}</p>
+                      <h3 className='truncate font-semibold text-plum-950'>{application.student.name}</h3>
+                      <p className='truncate text-sm text-plum-700'>{application.student.course} · for {application.drive.role}</p>
                     </div>
-                    <div className='ml-auto'><StatusBadge status={candidate.status} /></div>
+                    <div className='ml-auto'><StatusBadge status={application.status} /></div>
                   </div>
                   <div className='mt-4 flex flex-wrap gap-2'>
-                    {splitSkills(candidate.skills).slice(0, 4).map((skill) => <span key={skill} className='chip bg-white'>{skill}</span>)}
+                    {splitSkills(application.student.skills).slice(0, 4).map((skill) => <span key={skill} className='chip bg-white'>{skill}</span>)}
                   </div>
-                  <button type='button' onClick={() => setSelectedCandidate(candidate)} className='btn-soft mt-5 w-full'>View Profile</button>
+                  {application.interviewAt && (
+                    <p className='mt-3 inline-flex items-center gap-1 text-sm font-medium text-indigo-600'><CalendarClock size={14} /> Interview {formatDateTime(application.interviewAt)}</p>
+                  )}
+                  <button type='button' onClick={() => openApplication(application)} className='btn-soft mt-5 w-full'>Review Applicant</button>
                 </div>
               ))}
             </div>
@@ -304,17 +356,17 @@ export default function CompanyDashboard() {
 
         {activeTab === 'analytics' && (
           <Panel>
-            <h2 className='flex items-center gap-2 text-xl font-bold text-plum-950'><BarChart3 size={20} className='text-pink-500' /> Recruitment Analytics</h2>
+            <h2 className='flex items-center gap-2 text-xl font-bold text-plum-950'><BarChart3 size={20} className='text-violet-600' /> Recruitment Analytics</h2>
             <div className='mt-6 grid gap-5 lg:grid-cols-3'>
-              <div className='rounded-3xl bg-pink-50/70 p-6 ring-1 ring-pink-100'>
-                <p className='text-sm font-semibold text-plum-700'>Profile views this month</p>
-                <p className='mt-3 text-4xl font-bold text-plum-950'>1,240</p>
-                <p className='mt-1 text-sm text-emerald-600'>▲ 18% vs last month</p>
-              </div>
               <div className='rounded-3xl bg-violet-50/70 p-6 ring-1 ring-violet-100'>
-                <p className='text-sm font-semibold text-plum-700'>Offer acceptance rate</p>
-                <p className='mt-3 text-4xl font-bold text-plum-950'>72%</p>
-                <ProgressBar value={72} className='mt-4 h-3' />
+                <p className='text-sm font-semibold text-plum-700'>Total applicants</p>
+                <p className='mt-3 text-4xl font-bold text-plum-950'>{applications.length}</p>
+                <p className='mt-1 text-sm text-plum-500'>across {drives.length} {drives.length === 1 ? 'drive' : 'drives'}</p>
+              </div>
+              <div className='rounded-3xl bg-indigo-50/70 p-6 ring-1 ring-indigo-100'>
+                <p className='text-sm font-semibold text-plum-700'>Selection rate</p>
+                <p className='mt-3 text-4xl font-bold text-plum-950'>{selectionRate}%</p>
+                <ProgressBar value={selectionRate} className='mt-4 h-3' />
               </div>
               <div className='rounded-3xl bg-orange-50/70 p-6 ring-1 ring-orange-100'>
                 <p className='text-sm font-semibold text-plum-700'>Drives open right now</p>
@@ -325,16 +377,34 @@ export default function CompanyDashboard() {
 
             <h3 className='mt-10 font-semibold text-plum-950'>Hiring pipeline</h3>
             <div className='mt-4 space-y-4'>
-              {PIPELINE.map((stage) => {
-                const count = candidates.filter((candidate) => candidate.status === stage).length
-                const percent = candidates.length ? Math.round((count / candidates.length) * 100) : 0
+              {APPLICATION_STATUSES.map((stage) => {
+                const count = countByStatus(stage)
+                const percent = applications.length ? Math.round((count / applications.length) * 100) : 0
                 return (
                   <div key={stage}>
                     <div className='mb-2 flex justify-between text-sm'>
                       <span className='font-medium text-plum-700'>{stage}</span>
-                      <span className='font-semibold text-plum-950'>{count} candidates</span>
+                      <span className='font-semibold text-plum-950'>{count} {count === 1 ? 'applicant' : 'applicants'}</span>
                     </div>
                     <ProgressBar value={percent} className='h-3' />
+                  </div>
+                )
+              })}
+            </div>
+
+            <h3 className='mt-10 font-semibold text-plum-950'>Applicants per drive</h3>
+            <div className='mt-4 space-y-4'>
+              {drives.length === 0 && <p className='text-sm text-plum-500'>Post a drive to start receiving applications.</p>}
+              {drives.map((drive) => {
+                const count = applicantsPerDrive[drive._id] || 0
+                const most = Math.max(1, ...Object.values(applicantsPerDrive))
+                return (
+                  <div key={drive._id}>
+                    <div className='mb-2 flex justify-between text-sm'>
+                      <span className='font-medium text-plum-700'>{drive.role}</span>
+                      <span className='font-semibold text-plum-950'>{count}</span>
+                    </div>
+                    <ProgressBar value={(count / most) * 100} className='h-3' />
                   </div>
                 )
               })}
@@ -413,12 +483,12 @@ export default function CompanyDashboard() {
       {selectedDrive && (
         <Modal eyebrow='Drive Details' title={selectedDrive.role} onClose={() => setSelectedDrive(null)} size='max-w-xl'>
           <div className='mt-6 grid gap-4 sm:grid-cols-2'>
-            <div className='rounded-3xl bg-pink-50 p-5'>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.2em] text-pink-500'>Package</p>
+            <div className='rounded-3xl bg-violet-50 p-5'>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-600'>Package</p>
               <p className='mt-2 text-lg font-semibold text-plum-950'>{selectedDrive.salaryPackage}</p>
             </div>
-            <div className='rounded-3xl bg-violet-50 p-5'>
-              <p className='text-[11px] font-semibold uppercase tracking-[0.2em] text-violet-500'>Location</p>
+            <div className='rounded-3xl bg-indigo-50 p-5'>
+              <p className='text-[11px] font-semibold uppercase tracking-[0.2em] text-indigo-500'>Location</p>
               <p className='mt-2 text-lg font-semibold text-plum-950'>{selectedDrive.location}</p>
             </div>
           </div>
@@ -433,21 +503,52 @@ export default function CompanyDashboard() {
         </Modal>
       )}
 
-      {selectedCandidate && (
-        <Modal eyebrow='Candidate Profile' title={selectedCandidate.name} onClose={() => setSelectedCandidate(null)} size='max-w-xl'>
-          <div className='mt-6 flex items-center gap-4 rounded-3xl bg-gradient-to-r from-pink-50 to-violet-50 p-5'>
-            <Avatar name={selectedCandidate.name} src={selectedCandidate.image} className='h-16 w-16 text-xl' rounded='rounded-2xl' />
-            <div>
-              <p className='font-semibold text-plum-950'>{selectedCandidate.course}</p>
-              <p className='text-sm text-plum-700'>{selectedCandidate.college}</p>
+      {selectedApplication && reviewDraft && (
+        <Modal eyebrow={`Applicant · ${selectedApplication.drive.role}`} title={selectedApplication.student.name} onClose={() => setSelectedApplication(null)} size='max-w-2xl'>
+          <div className='mt-6 flex items-center gap-4 rounded-3xl bg-gradient-to-r from-violet-50 to-indigo-50 p-5'>
+            <Avatar name={selectedApplication.student.name} src={selectedApplication.student.profilePicture} className='h-16 w-16 text-xl' rounded='rounded-2xl' />
+            <div className='min-w-0'>
+              <p className='font-semibold text-plum-950'>{selectedApplication.student.headline || selectedApplication.student.course}</p>
+              <p className='text-sm text-plum-700'>
+                {selectedApplication.student.college || 'College not added'}
+                {selectedApplication.student.graduationYear ? ` · Class of ${selectedApplication.student.graduationYear}` : ''}
+              </p>
+              <a href={`mailto:${selectedApplication.student.email}`} className='mt-1 inline-flex items-center gap-1 text-sm font-medium text-violet-600 hover:underline'>
+                <Mail size={14} /> {selectedApplication.student.email}
+              </a>
             </div>
-            <div className='ml-auto'><StatusBadge status={selectedCandidate.status} /></div>
+            <div className='ml-auto'><StatusBadge status={selectedApplication.status} /></div>
           </div>
-          <p className='mt-5 leading-7 text-plum-700'>{selectedCandidate.summary || 'This student has not added a summary yet.'}</p>
+
+          <p className='mt-5 leading-7 text-plum-700'>{selectedApplication.student.summary || 'This student has not added a summary yet.'}</p>
           <div className='mt-4 flex flex-wrap gap-2'>
-            {splitSkills(selectedCandidate.skills).map((skill) => <span key={skill} className='chip'>{skill}</span>)}
+            {splitSkills(selectedApplication.student.skills).map((skill) => <span key={skill} className='chip'>{skill}</span>)}
           </div>
-          <p className='mt-5 inline-flex items-center gap-1 text-sm font-semibold text-plum-700'><Star size={15} className='fill-amber-300 text-amber-400' /> Interview rating {selectedCandidate.rating} / 5</p>
+          {selectedApplication.student.certifications && (
+            <p className='mt-3 text-sm text-plum-700'>Certifications: {selectedApplication.student.certifications}</p>
+          )}
+
+          <div className='mt-8 grid gap-4 rounded-3xl bg-white p-5 ring-1 ring-violet-100 sm:grid-cols-2'>
+            <label className='block text-sm font-medium text-plum-700'>
+              Stage
+              <select value={reviewDraft.status} onChange={(e) => setReviewDraft((d) => ({ ...d, status: e.target.value }))} className='input-bloom'>
+                {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              </select>
+            </label>
+            <label className='block text-sm font-medium text-plum-700'>
+              Interview date &amp; time <span className='font-normal text-plum-500'>(optional)</span>
+              <input type='datetime-local' value={reviewDraft.interviewAt} onChange={(e) => setReviewDraft((d) => ({ ...d, interviewAt: e.target.value }))} className='input-bloom' />
+            </label>
+            <label className='block text-sm font-medium text-plum-700 sm:col-span-2'>
+              Note for the student <span className='font-normal text-plum-500'>(shown on their dashboard)</span>
+              <input type='text' maxLength={300} value={reviewDraft.note} onChange={(e) => setReviewDraft((d) => ({ ...d, note: e.target.value }))} placeholder='e.g. Round 1 on Google Meet - link coming by email' className='input-bloom' />
+            </label>
+          </div>
+
+          <div className='mt-6 flex flex-col gap-3 sm:flex-row sm:justify-end'>
+            <button type='button' onClick={() => setSelectedApplication(null)} className='btn-soft'>Cancel</button>
+            <button type='button' onClick={handleReviewSave} disabled={busy} className='btn-bloom'>{busy ? 'Saving…' : 'Save changes'}</button>
+          </div>
         </Modal>
       )}
     </div>

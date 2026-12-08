@@ -9,6 +9,7 @@ import {
   getCompanyProfile,
   updateCompanyProfile,
 } from '../controllers/companyController.js';
+import { getDriveApplications, updateApplication } from '../controllers/applicationController.js';
 import { loginController } from '../controllers/authController.js';
 import { requestOtpController, verifyOtpController } from '../controllers/otpController.js';
 import { verifyToken } from '../middleware/auth.js';
@@ -25,6 +26,8 @@ router.post('/otp/verify', verifyOtpController);
 router.get('/profile', verifyToken, isAdminOrCompany, getCompanyProfile);
 router.put('/profile', verifyToken, isAdminOrCompany, updateCompanyProfile);
 router.get('/mine', verifyToken, isAdminOrCompany, getMyDrives);
+router.get('/applications', verifyToken, isAdminOrCompany, getDriveApplications);
+router.put('/applications/:id', verifyToken, isAdminOrCompany, updateApplication);
 
 // placement drives
 router.get('/', getCompany);

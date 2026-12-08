@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
 const gradients = [
-  'from-pink-400 to-rose-300',
-  'from-fuchsia-400 to-pink-300',
-  'from-violet-400 to-fuchsia-300',
-  'from-rose-400 to-orange-300',
-  'from-purple-400 to-pink-300',
+  'from-violet-400 to-indigo-300',
+  'from-purple-400 to-violet-300',
+  'from-indigo-400 to-purple-300',
+  'from-indigo-400 to-orange-300',
+  'from-purple-400 to-violet-300',
 ]
 
 function pickGradient(text = '') {
@@ -32,7 +32,7 @@ export default function Avatar({ name, src, className = 'h-16 w-16 text-xl', rou
         src={src}
         alt={name}
         onError={() => setFailed(true)}
-        className={`${className} ${rounded} bg-pink-50 object-cover`}
+        className={`${className} ${rounded} bg-violet-50 object-cover`}
       />
     )
   }

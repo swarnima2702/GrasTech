@@ -3,10 +3,10 @@ import { sanitizeUser, validateEmail, normalizeEmail } from "../services/authSer
 import { isDatabaseReady, fallbackStudentStore } from "../utils/fallbackStore.js";
 
 // Only these fields are shown on the public Students page (no emails / passwords)
-const PUBLIC_FIELDS = "name course skills college location headline summary profilePicture createdAt";
+const PUBLIC_FIELDS = "name course skills college location headline summary profilePicture graduationYear certifications createdAt";
 
 // Fields a student is allowed to edit from the dashboard
-const EDITABLE_FIELDS = ["name", "course", "skills", "college", "location", "headline", "summary"];
+const EDITABLE_FIELDS = ["name", "course", "skills", "college", "location", "headline", "summary", "graduationYear", "certifications"];
 
 const pickEditable = (body) =>
   EDITABLE_FIELDS.reduce((updates, field) => {
@@ -82,7 +82,7 @@ export const updateMyProfile = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: "Profile updated successfully 💖",
+      message: "Profile updated successfully 💜",
       user: sanitizeUser(student),
     });
   } catch (error) {

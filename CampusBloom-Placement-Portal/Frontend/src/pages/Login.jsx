@@ -148,10 +148,10 @@ export default function Login() {
   const action = mode === 'login' ? 'Log in' : otpSent ? (isReset ? 'Reset password' : 'Verify & create account') : 'Send OTP'
 
   return (
-    <div className='bg-gradient-to-br from-pink-50 via-blush to-violet-50 py-12 sm:py-20'>
+    <div className='bg-gradient-to-br from-violet-50 via-blush to-indigo-50 py-12 sm:py-20'>
       <div className='mx-auto grid max-w-6xl items-stretch gap-8 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr]'>
         <div className='card-bloom p-6 sm:p-10'>
-          <div className='grid grid-cols-2 gap-2 rounded-full bg-pink-50 p-1.5 ring-1 ring-pink-100'>
+          <div className='grid grid-cols-2 gap-2 rounded-full bg-violet-50 p-1.5 ring-1 ring-violet-100'>
             {[
               ['student', 'Student', GraduationCap],
               ['company', 'Recruiter', Building2],
@@ -161,7 +161,7 @@ export default function Login() {
                 type='button'
                 onClick={() => switchRole(value)}
                 className={`flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition ${
-                  role === value ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-white shadow-md shadow-pink-200' : 'text-plum-700 hover:text-pink-600'
+                  role === value ? 'bg-gradient-to-r from-violet-600 to-indigo-500 text-white shadow-md shadow-violet-200' : 'text-plum-700 hover:text-violet-600'
                 }`}
               >
                 <Icon size={16} /> {label}
@@ -180,7 +180,7 @@ export default function Login() {
                   key={item}
                   type='button'
                   onClick={() => switchMode(item)}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${mode === item ? 'bg-white text-pink-600 shadow' : 'text-plum-500'}`}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${mode === item ? 'bg-white text-violet-600 shadow' : 'text-plum-500'}`}
                 >
                   {item === 'login' ? 'Login' : 'Register'}
                 </button>
@@ -230,7 +230,7 @@ export default function Login() {
                   <button type='button' onClick={resetFlow} className='font-semibold text-plum-500 underline-offset-4 hover:underline'>
                     ← Change details
                   </button>
-                  <button type='button' disabled={cooldown > 0 || loading} onClick={handleResend} className='font-semibold text-pink-600 underline-offset-4 hover:underline disabled:text-plum-300 disabled:no-underline'>
+                  <button type='button' disabled={cooldown > 0 || loading} onClick={handleResend} className='font-semibold text-violet-600 underline-offset-4 hover:underline disabled:text-plum-300 disabled:no-underline'>
                     {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
                   </button>
                 </div>
@@ -247,24 +247,24 @@ export default function Login() {
           <div className='mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm'>
             {mode === 'login' ? (
               <>
-                <button type='button' onClick={() => switchMode('reset')} className='font-semibold text-pink-600 hover:underline'>Forgot password?</button>
+                <button type='button' onClick={() => switchMode('reset')} className='font-semibold text-violet-600 hover:underline'>Forgot password?</button>
                 <button type='button' onClick={() => switchMode('register')} className='font-semibold text-plum-700 hover:underline'>New here? Create an account</button>
               </>
             ) : (
-              <button type='button' onClick={() => switchMode('login')} className='font-semibold text-pink-600 hover:underline'>← Back to login</button>
+              <button type='button' onClick={() => switchMode('login')} className='font-semibold text-violet-600 hover:underline'>← Back to login</button>
             )}
           </div>
         </div>
 
-        <aside className='relative hidden overflow-hidden rounded-[32px] bg-gradient-to-br from-pink-500 via-rose-400 to-fuchsia-500 p-10 text-white shadow-2xl shadow-pink-300/40 lg:block'>
+        <aside className='relative hidden overflow-hidden rounded-[32px] bg-gradient-to-br from-violet-500 via-indigo-400 to-purple-500 p-10 text-white shadow-2xl shadow-violet-300/40 lg:block'>
           <Flower className='absolute -right-12 -top-12 h-48 w-48 animate-spin-slow opacity-25' petal='#fff' center='#fde68a' />
           <Flower className='absolute -bottom-10 -left-8 h-36 w-36 opacity-20' petal='#fff' center='#fde68a' />
           <Sparkle className='absolute right-10 top-1/2 h-6 w-6 animate-twinkle' color='#fff' />
 
           <div className='relative flex h-full flex-col'>
-            <p className='text-xs font-semibold uppercase tracking-[0.3em] text-pink-100'>Secure access</p>
+            <p className='text-xs font-semibold uppercase tracking-[0.3em] text-violet-100'>Secure access</p>
             <h2 className='mt-4 text-3xl font-bold leading-snug'>Email verification keeps every account safe 🔐</h2>
-            <p className='mt-4 leading-7 text-pink-50'>
+            <p className='mt-4 leading-7 text-violet-50'>
               New accounts and password resets need a short-lived email OTP. Passwords are encrypted and never stored in your browser.
             </p>
 
@@ -282,10 +282,10 @@ export default function Login() {
 
             <div className='mt-auto pt-10'>
               <div className='rounded-3xl bg-white p-6 text-plum-900 shadow-xl'>
-                <p className='font-script text-2xl font-bold text-pink-500'>{role === 'student' ? 'For students' : 'For recruiters'}</p>
+                <p className='font-script text-2xl font-bold text-violet-600'>{role === 'student' ? 'For students' : 'For recruiters'}</p>
                 <ul className='mt-3 space-y-2 text-sm'>
                   {perks[role].map((perk) => (
-                    <li key={perk} className='flex items-center gap-2'><BadgeCheck size={16} className='text-pink-500' /> {perk}</li>
+                    <li key={perk} className='flex items-center gap-2'><BadgeCheck size={16} className='text-violet-600' /> {perk}</li>
                   ))}
                 </ul>
               </div>

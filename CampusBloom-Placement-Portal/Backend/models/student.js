@@ -42,6 +42,14 @@ const studentSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    graduationYear: {
+      type: String,
+      default: '',
+    },
+    certifications: {
+      type: String,
+      default: '',
+    },
     role: {
       type: String,
       enum: ['student', 'admin'],

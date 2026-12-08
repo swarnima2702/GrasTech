@@ -1,9 +1,9 @@
 // Small building blocks shared by the student & company dashboards
 
 const tones = {
-  pink: 'border-pink-100 bg-pink-50 text-pink-600',
-  violet: 'border-violet-100 bg-violet-50 text-violet-600',
-  rose: 'border-rose-100 bg-rose-50 text-rose-500',
+  pink: 'border-violet-100 bg-violet-50 text-violet-600',
+  violet: 'border-indigo-100 bg-indigo-50 text-indigo-600',
+  rose: 'border-indigo-100 bg-indigo-50 text-indigo-500',
   peach: 'border-orange-100 bg-orange-50 text-orange-500',
   mint: 'border-emerald-100 bg-emerald-50 text-emerald-600',
 }
@@ -27,14 +27,14 @@ export function StatCard({ label, value, icon: Icon, tone = 'pink', note }) {
 
 export function Tabs({ tabs, active, onChange }) {
   return (
-    <div className='flex gap-2 overflow-x-auto rounded-full bg-white p-1.5 shadow-sm ring-1 ring-pink-100'>
+    <div className='flex gap-2 overflow-x-auto rounded-full bg-white p-1.5 shadow-sm ring-1 ring-violet-100'>
       {tabs.map((tab) => (
         <button
           key={tab}
           type='button'
           onClick={() => onChange(tab)}
           className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold capitalize transition ${
-            active === tab ? 'bg-gradient-to-r from-pink-500 to-rose-400 text-white shadow-md shadow-pink-200' : 'text-plum-700 hover:bg-pink-50'
+            active === tab ? 'bg-gradient-to-r from-violet-600 to-indigo-500 text-white shadow-md shadow-violet-200' : 'text-plum-700 hover:bg-violet-50'
           }`}
         >
           {tab}
@@ -45,19 +45,20 @@ export function Tabs({ tabs, active, onChange }) {
 }
 
 const badgeStyles = {
+  Applied: 'bg-sky-100 text-sky-700',
   Selected: 'bg-emerald-100 text-emerald-700',
   Offered: 'bg-emerald-100 text-emerald-700',
   Open: 'bg-emerald-100 text-emerald-700',
   'In review': 'bg-amber-100 text-amber-700',
   Reviewing: 'bg-amber-100 text-amber-700',
-  Interview: 'bg-violet-100 text-violet-700',
+  Interview: 'bg-indigo-100 text-indigo-700',
   'Not selected': 'bg-rose-100 text-rose-700',
   Closed: 'bg-slate-200 text-slate-600',
 }
 
 export function StatusBadge({ status }) {
   return (
-    <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-semibold ${badgeStyles[status] || 'bg-pink-100 text-pink-700'}`}>
+    <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-semibold ${badgeStyles[status] || 'bg-violet-100 text-violet-700'}`}>
       {status}
     </span>
   )
@@ -65,8 +66,8 @@ export function StatusBadge({ status }) {
 
 export function ProgressBar({ value, className = 'h-2.5' }) {
   return (
-    <div className={`overflow-hidden rounded-full bg-pink-100 ${className}`}>
-      <div className='h-full rounded-full bg-gradient-to-r from-pink-500 to-rose-400 transition-all duration-700' style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+    <div className={`overflow-hidden rounded-full bg-violet-100 ${className}`}>
+      <div className='h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all duration-700' style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
     </div>
   )
 }

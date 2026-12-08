@@ -5,6 +5,8 @@ import cors from "cors";
 
 import studentRoute from "./routes/studentRoutes.js";
 import companyRoute from "./routes/companyRoute.js";
+import contactRoute from "./routes/contactRoutes.js";
+import statsRoute from "./routes/statsRoutes.js";
 import { connectDB } from "./config/db.js";
 
 const app = express();
@@ -44,6 +46,8 @@ app.get("/", (req, res) => {
 
 app.use("/student", studentRoute);
 app.use("/company", companyRoute);
+app.use("/contact", contactRoute);
+app.use("/stats", statsRoute);
 
 // unknown routes
 app.use((req, res) => {

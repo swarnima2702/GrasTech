@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import Student from "../models/student.js";
 import CompanyAccount from "../models/companyAccount.js";
 import Company from "../models/company.js";
+import Application from "../models/application.js";
 
 const DEMO_PASSWORD = "Bloom@123";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "swarnimajais2719@gmail.com";
@@ -36,7 +37,7 @@ const run = async () => {
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
 
-  await Student.findOneAndUpdate(
+  const student = await Student.findOneAndUpdate(
     { email: "ananya@campusbloom.in" },
     {
       name: "Ananya Sharma",
@@ -48,6 +49,8 @@ const run = async () => {
       location: "Jaipur",
       headline: "MERN stack developer",
       summary: "Final-year student who loves building pretty, useful web apps.",
+      graduationYear: "2027",
+      certifications: "MERN Stack Development, Git & GitHub Essentials",
       role: "student",
       authProvider: "local",
     },
@@ -64,11 +67,32 @@ const run = async () => {
     await Company.findOneAndUpdate({ companyName: drive.companyName, role: drive.role }, drive, { upsert: true });
   }
 
-  await Company.findOneAndUpdate(
+  const internDrive = await Company.findOneAndUpdate(
     { companyName: "PinkPixel Labs", role: "React Developer Intern" },
     { companyName: "PinkPixel Labs", role: "React Developer Intern", salaryPackage: "8 LPA (PPO)", location: "Pune", about: "6-month internship with a pre-placement offer for top performers.", perks: ["PPO", "Stipend", "Mentorship"], postedBy: company._id },
-    { upsert: true }
+    { upsert: true, returnDocument: 'after' }
   );
+
+  // a few demo applications so both dashboards have something to show
+  const googleDrive = await Company.findOne({ companyName: "Google", role: "Software Engineer" });
+  const microsoftDrive = await Company.findOne({ companyName: "Microsoft", role: "Frontend Developer" });
+  const inFourDays = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
+  inFourDays.setHours(10, 30, 0, 0);
+
+  const demoApplications = [
+    { drive: googleDrive, status: "Interview", interviewAt: inFourDays, note: "Technical round on Google Meet - link will be emailed." },
+    { drive: microsoftDrive, status: "In review", interviewAt: null, note: "" },
+    { drive: internDrive, status: "Applied", interviewAt: null, note: "" },
+  ];
+
+  for (const { drive, ...details } of demoApplications) {
+    if (!drive) continue;
+    await Application.findOneAndUpdate(
+      { student: student._id, drive: drive._id },
+      { student: student._id, drive: drive._id, ...details },
+      { upsert: true, setDefaultsOnInsert: true }
+    );
+  }
 
   console.log("🌸 Seed complete! Demo logins (student/recruiter password: " + DEMO_PASSWORD + ")");
   console.log("   Student : ananya@campusbloom.in");

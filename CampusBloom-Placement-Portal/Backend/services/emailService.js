@@ -16,12 +16,12 @@ const getTransporter = () => {
 };
 
 const buildOtpTemplate = ({ otp, action }) => `
-  <div style="font-family: Poppins, Arial, sans-serif; background:#fff1f7; padding:32px;">
-    <div style="max-width:460px; margin:auto; background:#ffffff; border-radius:24px; padding:32px; border:1px solid #fbcfe8;">
-      <h1 style="margin:0; color:#db2777; font-size:26px;">CampusBloom 🌸</h1>
-      <p style="color:#6b4a5e; font-size:15px; line-height:24px;">Use this one-time password to ${action}:</p>
-      <p style="font-size:34px; letter-spacing:10px; font-weight:700; color:#831843; background:#fdf2f8; border-radius:16px; padding:16px; text-align:center; margin:24px 0;">${otp}</p>
-      <p style="color:#9d7a8f; font-size:13px;">This code expires in 5 minutes. If you didn't ask for it, you can ignore this email.</p>
+  <div style="font-family: Poppins, Arial, sans-serif; background:#f5f3ff; padding:32px;">
+    <div style="max-width:460px; margin:auto; background:#ffffff; border-radius:24px; padding:32px; border:1px solid #ddd6fe;">
+      <h1 style="margin:0; color:#7c3aed; font-size:26px;">CampusBloom 🌸</h1>
+      <p style="color:#4b4466; font-size:15px; line-height:24px;">Use this one-time password to ${action}:</p>
+      <p style="font-size:34px; letter-spacing:10px; font-weight:700; color:#4c1d95; background:#f5f3ff; border-radius:16px; padding:16px; text-align:center; margin:24px 0;">${otp}</p>
+      <p style="color:#7d7699; font-size:13px;">This code expires in 5 minutes. If you didn't ask for it, you can ignore this email.</p>
     </div>
   </div>
 `;

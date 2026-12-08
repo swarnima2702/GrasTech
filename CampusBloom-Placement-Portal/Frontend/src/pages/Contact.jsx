@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Clock, Mail, MapPin, Phone, Send } from 'lucide-react'
 import Alert from '../components/Alert'
+import { apiRequest } from '../services/api'
 import { Flower } from '../components/Blossom'
 
 const contactInfo = [
@@ -13,24 +14,34 @@ const contactInfo = [
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', subject: 'Placement support', message: '' })
   const [status, setStatus] = useState(null)
+  const [sending, setSending] = useState(false)
 
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    setStatus({ type: 'success', message: `Thank you, ${form.name.split(' ')[0]}! Your message has been received - we'll reply within 24 hours 💌` })
-    setForm({ name: '', email: '', subject: 'Placement support', message: '' })
+    setSending(true)
+    setStatus(null)
+    try {
+      const data = await apiRequest('/contact', { method: 'POST', body: JSON.stringify(form) })
+      setStatus({ type: 'success', message: data.message })
+      setForm({ name: '', email: '', subject: 'Placement support', message: '' })
+    } catch (error) {
+      setStatus({ type: 'error', message: error.message })
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
-    <div className='bg-gradient-to-b from-pink-50 to-blush py-14 sm:py-20'>
+    <div className='bg-gradient-to-b from-violet-50 to-blush py-14 sm:py-20'>
       <div className='mx-auto max-w-7xl px-6'>
         <div className='grid gap-8 lg:grid-cols-[0.9fr_1.1fr]'>
-          <div className='relative overflow-hidden rounded-[32px] bg-gradient-to-br from-pink-500 via-rose-400 to-fuchsia-400 p-8 text-white shadow-2xl shadow-pink-300/40 sm:p-10'>
+          <div className='relative overflow-hidden rounded-[32px] bg-gradient-to-br from-violet-500 via-indigo-400 to-purple-400 p-8 text-white shadow-2xl shadow-violet-300/40 sm:p-10'>
             <Flower className='absolute -bottom-10 -right-10 h-44 w-44 opacity-25' petal='#fff' center='#fde68a' />
-            <p className='text-xs font-semibold uppercase tracking-[0.3em] text-pink-100'>Contact Us</p>
+            <p className='text-xs font-semibold uppercase tracking-[0.3em] text-violet-100'>Contact Us</p>
             <h1 className='mt-4 text-4xl font-bold'>We're here to help you shine ✨</h1>
-            <p className='mt-5 leading-8 text-pink-50'>
+            <p className='mt-5 leading-8 text-violet-50'>
               Reach out for placement support, company partnerships, or to report an issue with the portal.
             </p>
 
@@ -39,7 +50,7 @@ export default function Contact() {
                 <div key={label} className='flex items-start gap-4'>
                   <div className='flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20'><Icon size={20} /></div>
                   <div>
-                    <p className='text-sm font-semibold text-pink-100'>{label}</p>
+                    <p className='text-sm font-semibold text-violet-100'>{label}</p>
                     <p className='font-medium'>{value}</p>
                   </div>
                 </div>
@@ -71,11 +82,11 @@ export default function Contact() {
               </label>
               <label className='block text-sm font-medium text-plum-700 sm:col-span-2'>
                 Message
-                <textarea value={form.message} onChange={update('message')} required rows={5} placeholder='How can we help?' className='input-bloom resize-none' />
+                <textarea value={form.message} onChange={update('message')} required minLength={10} maxLength={2000} rows={5} placeholder='How can we help?' className='input-bloom resize-none' />
               </label>
               <div className='sm:col-span-2'>
-                <button type='submit' className='btn-bloom px-8 py-4'>
-                  <Send size={18} /> Send Message
+                <button type='submit' disabled={sending} className='btn-bloom px-8 py-4'>
+                  <Send size={18} /> {sending ? 'Sending…' : 'Send Message'}
                 </button>
               </div>
             </form>
